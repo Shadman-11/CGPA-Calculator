@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student CGPA Calculator</title>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #eef3f8;
+      color: #222;
+    }
+
+    .main-box {
+      width: 90%;
+      max-width: 900px;
+      margin: 35px auto;
+      background: #ffffff;
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 5px;
+      color: #1d3557;
+    }
+
+    .subtitle {
+      text-align: center;
+      margin-bottom: 25px;
+      color: #555;
+      font-size: 14px;
+    }
+
+    .input-area {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    input, select {
+      padding: 10px;
+      border: 1px solid #bbb;
+      border-radius: 6px;
+      font-size: 15px;
+    }
+
+    button {
+      padding: 10px 16px;
+      border: none;
+      border-radius: 6px;
+      background: #1d3557;
+      color: white;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #16304f;
+    }
+
+    .reset-btn {
+      background: #b23a48;
+    }
+
+    .reset-btn:hover {
+      background: #922d3a;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 18px;
+    }
+
+    th {
+      background: #dce9f5;
+      padding: 10px;
+      text-align: left;
+    }
+
+    td {
+      padding: 9px;
+      border-bottom: 1px solid #ddd;
+    }
+
+    td input, td select {
+      width: 100%;
+    }
+
+    .btn-area {
+      text-align: center;
+      margin-top: 20px;
+    }
+
+    .result-box {
+      display: none;
+      margin-top: 25px;
+      background: #f1faee;
+      border: 1px solid #52b788;
+      padding: 18px;
+      border-radius: 10px;
+    }
+
+    .result-box h2 {
+      margin-top: 0;
+      text-align: center;
+      color: #2d6a4f;
+    }
+
+    .formula {
+      margin-top: 20px;
+      background: #f8f9fa;
+      padding: 12px;
+      border-left: 4px solid #1d3557;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    @media screen and (max-width: 650px) {
+      .main-box {
+        padding: 18px;
+      }
+
+      table, thead, tbody, tr, th, td {
+        display: block;
+      }
+
+      thead {
+        display: none;
+      }
+
+      tr {
+        border: 1px solid #ddd;
+        margin-bottom: 12px;
+        padding: 10px;
+        border-radius: 8px;
+      }
+
+      td {
+        border-bottom: none;
+      }
+
+      td::before {
+        content: attr(data-title);
+        display: block;
+        font-weight: bold;
+        margin-bottom: 5px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="main-box">
+    <h1>CGPA Calculator</h1>
+    <p class="subtitle">Enter your subject information to calculate your CGPA</p>
+
+    <div class="input-area">
+      <input type="number" id="totalSubject" min="1" placeholder="Enter number of subjects">
+      <button type="button" onclick="makeSubjectRows()">Add Subjects</button>
+      <button type="button" class="reset-btn" onclick="resetCalculator()">Reset</button>
+    </div>
+
+    <form onsubmit="calculateResult(event)">
+      <div id="subjectArea"></div>
+
+      <div class="btn-area">
+        <button type="submit" id="calculateButton" style="display: none;">
+          Calculate CGPA
+        </button>
+      </div>
+    </form>
+
+    <div id="resultArea" class="result-box"></div>
+
+    <div class="formula">
+      <b>Formula:</b><br>
+      CGPA = Total Weighted Grade Point / Total Credit<br>
+      CGPA = Σ(Credit × Grade Point) / Σ(Credit)
+    </div>
+  </div>
+
+  <script>
+    const gradeList = {
+      "A+": 4.00,
+      "A": 3.75,
+      "A-": 3.50,
+      "B+": 3.25,
+      "B": 3.00,
+      "B-": 2.75,
+      "C+": 2.50,
+      "C": 2.25,
+      "D": 2.00,
+      "F": 0.00
+    };
+
+    function makeSubjectRows() {
+      let subjectNumber = parseInt(document.getElementById("totalSubject").value);
+      let subjectArea = document.getElementById("subjectArea");
+      let calculateButton = document.getElementById("calculateButton");
+      let resultArea = document.getElementById("resultArea");
+
+      resultArea.style.display = "none";
+      resultArea.innerHTML = "";
+
+      if (isNaN(subjectNumber) || subjectNumber <= 0) {
+        alert("Please enter a valid subject number.");
+        return;
+      }
+
+      let tableCode = `
+        <table>
+          <thead>
+            <tr>
+              <th>Subject Name</th>
+              <th>Credit</th>
+              <th>Grade</th>
+            </tr>
+          </thead>
+          <tbody>
+      `;
+
+      for (let i = 1; i <= subjectNumber; i++) {
+        tableCode += `
+          <tr>
+            <td data-title="Subject Name">
+              <input type="text" class="subName" placeholder="Subject ${i}" required>
+            </td>
+
+            <td data-title="Credit">
+              <input type="number" class="subCredit" min="0.01" step="any" placeholder="Credit" required>
+            </td>
+
+            <td data-title="Grade">
+              <select class="subGrade" required>
+                <option value="">Choose Grade</option>
+                <option value="A+">A+</option>
+                <option value="A">A</option>
+                <option value="A-">A-</option>
+                <option value="B+">B+</option>
+                <option value="B">B</option>
+                <option value="B-">B-</option>
+                <option value="C+">C+</option>
+                <option value="C">C</option>
+                <option value="D">D</option>
+                <option value="F">F</option>
+              </select>
+            </td>
+          </tr>
+        `;
+      }
+
+      tableCode += `
+          </tbody>
+        </table>
+      `;
+
+      subjectArea.innerHTML = tableCode;
+      calculateButton.style.display = "inline-block";
+    }
+
+    function calculateResult(event) {
+      event.preventDefault();
+
+      let names = document.querySelectorAll(".subName");
+      let credits = document.querySelectorAll(".subCredit");
+      let grades = document.querySelectorAll(".subGrade");
+
+      let totalCredit = 0;
+      let totalWeightedPoint = 0;
+      let summaryRows = "";
+
+      for (let i = 0; i < credits.length; i++) {
+        let subjectName = names[i].value;
+        let credit = parseFloat(credits[i].value);
+        let grade = grades[i].value;
+
+        if (subjectName === "" || isNaN(credit) || credit <= 0 || grade === "") {
+          alert("Please complete all subject information correctly.");
+          return;
+        }
+
+        let point = gradeList[grade];
+        let weightedPoint = credit * point;
+
+        totalCredit += credit;
+        totalWeightedPoint += weightedPoint;
+
+        summaryRows += `
+          <tr>
+            <td>${subjectName}</td>
+            <td>${credit.toFixed(2)}</td>
+            <td>${grade}</td>
+            <td>${point.toFixed(2)}</td>
+            <td>${weightedPoint.toFixed(2)}</td>
+          </tr>
+        `;
+      }
+
+      let cgpa = totalWeightedPoint / totalCredit;
+
+      let resultArea = document.getElementById("resultArea");
+
+      resultArea.innerHTML = `
+        <h2>Your CGPA: ${cgpa.toFixed(2)}</h2>
+
+        <p><b>Total Credit:</b> ${totalCredit.toFixed(2)}</p>
+        <p><b>Total Weighted Point:</b> ${totalWeightedPoint.toFixed(2)}</p>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Subject</th>
+              <th>Credit</th>
+              <th>Grade</th>
+              <th>Point</th>
+              <th>Credit × Point</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${summaryRows}
+          </tbody>
+        </table>
+      `;
+
+      resultArea.style.display = "block";
+    }
+
+    function resetCalculator() {
+      document.getElementById("totalSubject").value = "";
+      document.getElementById("subjectArea").innerHTML = "";
+      document.getElementById("resultArea").innerHTML = "";
+      document.getElementById("resultArea").style.display = "none";
+      document.getElementById("calculateButton").style.display = "none";
+    }
+  </script>
+
+</body>
+</html>
